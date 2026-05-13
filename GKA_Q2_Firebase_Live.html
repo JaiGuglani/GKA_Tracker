@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GKA Research — Q2 2026 Live Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d12;--bg2:#13131a;--bg3:#1a1a24;--bg4:#22222f;--bg5:#2a2a3a;
+  --border:#252535;--border2:#32324a;
+  --text:#ece9ff;--text2:#9895b5;--text3:#55527a;
+  --accent:#7c6dff;--accent2:#a599ff;
+  --apr:#3b82f6;--apr-l:rgba(59,130,246,.13);
+  --may:#10b981;--may-l:rgba(16,185,129,.13);
+  --jun:#a855f7;--jun-l:rgba(168,85,247,.13);
+  --green:#22c55e;--green-l:rgba(34,197,94,.12);
+  --red:#f43f5e;--red-l:rgba(244,63,94,.12);
+  --amber:#f59e0b;--amber-l:rgba(245,158,11,.12);
+  --teal:#06b6d4;--teal-l:rgba(6,182,212,.12);
+}
+html{scroll-behavior:smooth}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:var(--bg2)}::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:2px}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes flash{0%{box-shadow:0 0 0 4px rgba(34,197,94,.5)}100%{box-shadow:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── LOADING SCREEN ── */
+.loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;z-index:999;transition:opacity .4s}
+.loading-screen.done{opacity:0;pointer-events:none}
+.loading-logo{font-family:'Playfair Display',serif;font-size:28px;font-weight:900;color:var(--text)}
+.loading-logo span{color:var(--accent2)}
+.loading-bar{width:200px;height:3px;background:var(--border);border-radius:100px;overflow:hidden}
+.loading-fill{height:100%;background:var(--accent2);border-radius:100px;animation:loadbar 1.5s ease forwards}
+@keyframes loadbar{from{width:0}to{width:100%}}
+.loading-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:.1em;animation:blink 1.5s infinite}
+
+/* ── TOPNAV ── */
+.topnav{position:sticky;top:0;z-index:90;background:rgba(13,13,18,.96);backdrop-filter:blur(24px);border-bottom:1px solid var(--border)}
+.topnav-inner{max-width:1480px;margin:0 auto;padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px;flex-wrap:wrap}
+.logo{font-family:'Playfair Display',serif;font-size:18px;font-weight:900;color:var(--text);display:flex;align-items:baseline;gap:8px}
+.logo-sub{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.15em;text-transform:uppercase}
+.nav-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nbadge{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 12px;border-radius:3px;letter-spacing:.05em}
+.nb-accent{background:var(--accent);color:#fff}
+.nb-year{background:var(--bg4);color:var(--text2);border:1px solid var(--border2)}
+/* Firebase status indicator */
+.fb-status{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:4px 10px;border-radius:3px;display:flex;align-items:center;gap:5px;border:1px solid;transition:all .3s}
+.fb-status .fb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;transition:background .3s}
+.fb-status.connecting{background:var(--amber-l);border-color:rgba(245,158,11,.25);color:var(--amber)}
+.fb-status.connecting .fb-dot{background:var(--amber);animation:blink 1s infinite}
+.fb-status.live{background:var(--green-l);border-color:rgba(34,197,94,.2);color:var(--green)}
+.fb-status.live .fb-dot{background:var(--green)}
+.fb-status.error{background:var(--red-l);border-color:rgba(244,63,94,.2);color:var(--red)}
+.fb-status.error .fb-dot{background:var(--red)}
+.hbtn{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 12px;border-radius:3px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.hbtn:hover{border-color:var(--text2);color:var(--text)}
+.hbtn.active{background:var(--amber-l);border-color:rgba(245,158,11,.4);color:var(--amber)}
+.hbtn.csv-btn{background:var(--accent);border-color:var(--accent);color:#fff}
+.hbtn.csv-btn:hover{background:var(--accent2);border-color:var(--accent2)}
+.hbtn.export-btn{background:var(--green-l);border-color:rgba(34,197,94,.3);color:var(--green)}
+.hbtn.export-btn:hover{background:var(--green);color:#000}
+
+/* ── SYNC TOAST ── */
+.sync-toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:100;font-family:'IBM Plex Mono',monospace;font-size:10px;padding:8px 20px;border-radius:4px;border:1px solid;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.sync-toast.show{opacity:1}
+.sync-toast.incoming{background:var(--green-l);border-color:rgba(34,197,94,.3);color:var(--green)}
+.sync-toast.sent{background:var(--accent);border-color:var(--accent);color:#fff}
+.sync-toast.csv{background:var(--may-l);border-color:rgba(16,185,129,.2);color:var(--may)}
+
+/* ── PAGE TABS ── */
+.page-tabs{background:var(--bg2);border-bottom:1px solid var(--border)}
+.page-tabs-inner{max-width:1480px;margin:0 auto;padding:0 40px;display:flex}
+.ptab{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:14px 20px;background:none;border:none;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .18s;letter-spacing:.04em;display:flex;align-items:center;gap:7px}
+.ptab:hover{color:var(--text2)}.ptab.active{color:var(--text);border-bottom-color:var(--accent2)}
+.ptab .pcount{font-size:9px;background:var(--bg4);padding:1px 6px;border-radius:10px}
+.ptab.active .pcount{background:var(--accent);color:#fff}
+
+/* ── CSV MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-bg.show{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;width:100%;max-width:600px;overflow:hidden;transform:translateY(24px) scale(.96);transition:transform .3s cubic-bezier(.34,1.56,.64,1);box-shadow:0 40px 80px rgba(0,0,0,.8)}
+.modal-bg.show .modal{transform:translateY(0) scale(1)}
+.modal-hd{padding:22px 26px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.modal-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--text);margin-bottom:3px}
+.modal-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3)}
+.modal-close{width:28px;height:28px;border-radius:4px;background:var(--bg4);border:none;color:var(--text2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.modal-close:hover{background:var(--red-l);color:var(--red)}
+.modal-body{padding:22px 26px}
+.drop-zone{border:2px dashed var(--border2);border-radius:8px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .2s;position:relative}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--accent2);background:rgba(124,109,255,.05)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:28px;margin-bottom:8px;color:var(--accent2)}
+.drop-title{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:var(--text);margin-bottom:4px}
+.drop-sub{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);line-height:1.6}
+.drop-sub strong{color:var(--amber)}
+.upload-preview{display:none;margin-top:14px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;overflow:hidden}
+.upload-preview.show{display:block}
+.up-header{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.up-title{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text2);font-weight:500}
+.up-stat{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--green)}
+.up-changes{max-height:200px;overflow-y:auto}
+.up-change{display:flex;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid var(--border);font-size:11px}
+.up-change:last-child{border-bottom:none}
+.up-researcher{font-weight:500;color:var(--text);min-width:130px;font-family:'IBM Plex Mono',monospace;font-size:10px}
+.up-month{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:1px 6px;border-radius:2px;border:1px solid}
+.um-apr{background:var(--apr-l);color:var(--apr);border-color:rgba(59,130,246,.2)}
+.um-may{background:var(--may-l);color:var(--may);border-color:rgba(16,185,129,.2)}
+.um-jun{background:var(--jun-l);color:var(--jun);border-color:rgba(168,85,247,.2)}
+.up-old{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);text-decoration:line-through}
+.up-arr{color:var(--text3)}
+.up-new{font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:500;color:var(--green)}
+.up-nochange{padding:14px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);text-align:center}
+.modal-footer{padding:14px 26px 20px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--border)}
+.mbtn{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:9px 20px;border-radius:5px;cursor:pointer;transition:all .2s}
+.mbtn-cancel{background:transparent;border:1px solid var(--border2);color:var(--text2)}.mbtn-cancel:hover{border-color:var(--text2);color:var(--text)}
+.mbtn-apply{background:var(--accent);border:none;color:#fff;font-weight:500}.mbtn-apply:hover{background:var(--accent2)}
+.mbtn-apply:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── HERO ── */
+.hero{padding:36px 40px 24px;max-width:1480px;margin:0 auto}
+.hero-ey{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--accent2);letter-spacing:.18em;text-transform:uppercase;margin-bottom:8px}
+.hero-h{font-family:'Playfair Display',serif;font-size:44px;font-weight:900;line-height:1;letter-spacing:-1.5px;margin-bottom:6px}
+.hero-h em{color:var(--accent2);font-style:normal}
+.hero-rule{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.07em;margin-bottom:28px;line-height:1.6}
+.stats-strip{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg2)}
+.sb{flex:1;padding:16px 18px;border-right:1px solid var(--border);min-width:0}
+.sb:last-child{border-right:none}
+.sb-n{font-family:'Playfair Display',serif;font-size:28px;font-weight:900;line-height:1;margin-bottom:3px}
+.sb-l{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+.sb.s-d .sb-n{color:var(--green)}.sb.s-p .sb-n{color:var(--text3)}.sb.s-e .sb-n{color:var(--accent2)}.sb.s-r .sb-n{color:var(--red)}.sb.s-a .sb-n{color:var(--amber)}
+
+/* ── LAST SYNC BAR ── */
+.sync-bar{padding:0 40px 14px;max-width:1480px;margin:0 auto;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.sync-bar span.hl{color:var(--green)}
+.sync-bar span.dim{color:var(--text3)}
+.sync-users{display:flex;align-items:center;gap:6px}
+.sync-user-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:blink 2s infinite}
+
+/* ── TOOLBAR ── */
+.toolbar{padding:0 40px 20px;max-width:1480px;margin:0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tbtn{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 12px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;border-radius:3px;letter-spacing:.04em;transition:all .15s}
+.tbtn:hover{border-color:var(--text2);color:var(--text)}.tbtn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.tsep{width:1px;height:18px;background:var(--border)}
+.tsearch{position:relative}
+.tsearch input{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:5px 12px 5px 30px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);border-radius:3px;outline:none;width:190px;transition:border-color .2s}
+.tsearch input::placeholder{color:var(--text3)}.tsearch input:focus{border-color:var(--accent)}
+.tsearch::before{content:'⌕';position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;pointer-events:none}
+.edit-hint{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--amber);padding:4px 10px;border:1px solid rgba(245,158,11,.18);border-radius:3px;display:none;align-items:center;gap:5px;animation:blink 2s infinite}
+.edit-hint.on{display:flex}
+
+/* ── GRID & CARDS ── */
+.grid{padding:0 40px 60px;max-width:1480px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .2s,transform .22s,box-shadow .22s;animation:up .4s ease both}
+.card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 16px 48px rgba(0,0,0,.55)}
+.card.synced{animation:flash .8s ease;border-color:rgba(34,197,94,.5)!important}
+.card.mod{border-color:rgba(245,158,11,.35)!important}
+.ch{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:10px;cursor:pointer;user-select:none}
+.ch-info{flex:1;min-width:0}
+.rname{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--text);letter-spacing:-.2px;margin-bottom:2px}
+.rreps{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3)}
+.ch-right{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.schip{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:3px 8px;border-radius:2px;letter-spacing:.07em;text-transform:uppercase;border:1px solid}
+.schip.eligible{background:var(--green-l);color:var(--green);border-color:rgba(34,197,94,.2)}
+.schip.at_risk{background:var(--red-l);color:var(--red);border-color:rgba(244,63,94,.2)}
+.modtag{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--amber)}
+.synctag{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--green)}
+.tog{font-size:15px;color:var(--text3);transition:transform .2s;margin-top:1px}
+.tog.o{transform:rotate(180deg)}
+
+/* ── OVERVIEW ROW ── */
+.ov{padding:14px 18px;background:var(--bg3);border-bottom:1px solid var(--border);display:flex;gap:14px;align-items:center}
+.ring-w{position:relative;width:64px;height:64px;flex-shrink:0}
+.ring-w svg{transform:rotate(-90deg)}
+.rt{fill:none;stroke:var(--border);stroke-width:5}
+.rf{fill:none;stroke-width:5;stroke-linecap:round;transition:stroke-dasharray 1s cubic-bezier(.4,0,.2,1)}
+.rl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.rn{font-family:'Playfair Display',serif;font-size:12px;font-weight:900;line-height:1}
+.rs{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3)}
+.ov-meta{flex:1}
+.ov-counts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:7px}
+.occ{display:flex;flex-direction:column;gap:1px}
+.ocv{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;line-height:1}
+.ocl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.06em;text-transform:uppercase}
+.occ.d .ocv{color:var(--green)}.occ.p .ocv{color:var(--text3)}.occ.t .ocv{color:var(--text2)}
+.ov-info{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3)}
+.ov-info strong{color:var(--amber)}
+
+/* ── THRESHOLD BAR ── */
+.thr{padding:9px 18px;border-bottom:1px solid var(--border)}
+.thr-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.04em;margin-bottom:5px;display:flex;justify-content:space-between}
+.bw{height:4px;background:var(--border);border-radius:100px;position:relative;overflow:visible}
+.bf{height:100%;border-radius:100px;transition:width .8s cubic-bezier(.4,0,.2,1)}
+.btick{position:absolute;top:-4px;width:2px;height:12px;background:var(--amber);border-radius:1px;pointer-events:none}
+.bttip{position:absolute;top:13px;font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--amber);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+
+/* ── MONTH PANELS ── */
+.cms{display:grid;grid-template-columns:1fr 1fr 1fr;border-bottom:1px solid var(--border)}
+.cmp{padding:10px 12px;border-right:1px solid var(--border);transition:background .15s}
+.cmp:last-child{border-right:none}
+.cmp.eh:hover{background:rgba(245,158,11,.04);cursor:pointer}
+.cmh{font-family:'IBM Plex Mono',monospace;font-size:8px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:4px}
+.cmdot{width:5px;height:5px;border-radius:50%}
+.m-apr .cmh{color:var(--apr)}.m-apr .cmdot{background:var(--apr)}
+.m-may .cmh{color:var(--may)}.m-may .cmdot{background:var(--may)}
+.m-jun .cmh{color:var(--jun)}.m-jun .cmdot{background:var(--jun)}
+.cmbar{height:3px;border-radius:100px;overflow:hidden;margin-bottom:6px;background:var(--border)}
+.cmfill{height:100%;border-radius:100px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.m-apr .cmfill{background:var(--apr)}.m-may .cmfill{background:var(--may)}.m-jun .cmfill{background:var(--jun)}
+.cm-done{display:flex;align-items:baseline;gap:3px;margin-bottom:4px}
+.cm-dnum{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;color:var(--green);line-height:1;transition:color .15s}
+.cm-dtot{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3)}
+.cm-dlbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3)}
+.cm-pend{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);margin-bottom:4px}
+.cmp.eh:hover .cm-dnum{color:var(--amber)}
+.cm-pencil{font-size:10px;color:var(--amber);display:none;cursor:pointer}
+.edit-mode .cm-pencil{display:inline}
+.cm-editor{display:none;margin-top:6px}
+.cm-editor.on{display:flex;align-items:center;gap:5px;flex-wrap:wrap;animation:popIn .15s ease}
+.cm-inp{font-family:'Playfair Display',serif;font-size:18px;font-weight:900;width:50px;background:var(--bg);border:1.5px solid var(--amber);border-radius:3px;color:var(--amber);text-align:center;outline:none;padding:2px 4px}
+.cm-sb{display:flex;flex-direction:column;gap:2px}
+.cm-sbb{width:16px;height:12px;background:var(--bg4);border:1px solid var(--border2);color:var(--text2);cursor:pointer;border-radius:2px;font-size:8px;display:flex;align-items:center;justify-content:center;transition:all .1s;line-height:1}
+.cm-sbb:hover{background:var(--amber-l);color:var(--amber)}
+.cm-ok{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:3px 7px;background:var(--green);border:none;border-radius:2px;color:#000;cursor:pointer;font-weight:600}
+.cm-cx{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:3px 7px;background:transparent;border:1px solid var(--border2);border-radius:2px;color:var(--text3);cursor:pointer}
+.cm-cx:hover{border-color:var(--red);color:var(--red)}
+.cmchip{font-family:'IBM Plex Mono',monospace;font-size:8px;padding:2px 6px;border-radius:2px;display:inline-flex;align-items:center;gap:3px;letter-spacing:.04em;border:1px solid;margin-top:4px}
+.chip-ok{background:var(--green-l);color:var(--green);border-color:rgba(34,197,94,.18)}
+.chip-no{background:var(--red-l);color:var(--red);border-color:rgba(244,63,94,.18)}
+.chip-wip{background:var(--may-l);color:var(--may);border-color:rgba(16,185,129,.18)}
+.chip-up{background:var(--jun-l);color:var(--jun);border-color:rgba(168,85,247,.18)}
+.chip-mod{background:var(--amber-l);color:var(--amber);border-color:rgba(245,158,11,.18);margin-left:3px}
+
+/* ── ELIGIBILITY ROW ── */
+.elig{padding:9px 18px;background:var(--bg3);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.elig-lbl{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.06em;flex-shrink:0}
+.elig-ms{display:flex;gap:5px;flex:1}
+.elig-m{display:flex;flex-direction:column;align-items:center;gap:1px}
+.elig-ml{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.06em}
+.eicon{width:24px;height:24px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.ey{background:var(--green-l);color:var(--green)}.en{background:var(--red-l);color:var(--red)}.ew{background:var(--amber-l);color:var(--amber)}.ena{background:var(--bg4);color:var(--text3)}
+.mthbadge{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:500;padding:3px 8px;border-radius:2px;border:1px solid;letter-spacing:.04em}
+.mb-ok{background:var(--green-l);color:var(--green);border-color:rgba(34,197,94,.18)}
+.mb-rk{background:var(--red-l);color:var(--red);border-color:rgba(244,63,94,.18)}
+.verdict{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;padding:4px 10px;border-radius:2px;border:1px solid;flex-shrink:0;letter-spacing:.04em}
+.v-ok{background:var(--green-l);color:var(--green);border-color:rgba(34,197,94,.18)}
+.v-rk{background:var(--red-l);color:var(--red);border-color:rgba(244,63,94,.18)}
+
+/* ── DRAWER ── */
+.drawer{display:none}.drawer.on{display:block}
+.dtabs{display:flex;background:var(--bg);border-bottom:1px solid var(--border);align-items:center}
+.dtab{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:7px 12px;background:none;border:none;cursor:pointer;color:var(--text3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s;display:flex;align-items:center;gap:4px}
+.dtab:hover{color:var(--text2)}.dtab.active{color:var(--accent2);border-bottom-color:var(--accent2)}
+.dtab .tc{font-size:8px;background:var(--bg4);padding:1px 5px;border-radius:8px}
+.dtab.active .tc{background:var(--accent);color:#fff}
+.accs{max-height:260px;overflow-y:auto}
+.ar{display:flex;align-items:center;padding:8px 18px;border-bottom:1px solid var(--border);gap:8px;transition:background .1s}
+.ar:last-child{border-bottom:none}.ar:hover{background:var(--bg3)}
+.adot{width:6px;height:6px;border-radius:50%;flex-shrink:0;transition:transform .15s}
+.ar:hover .adot{transform:scale(1.4)}
+.dc{background:var(--green)}.dp{background:transparent;border:1.5px solid var(--text3)}
+.aname{font-family:'IBM Plex Sans',sans-serif;font-size:10px;color:var(--text);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arep{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);flex-shrink:0}
+.apsd{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--accent);flex-shrink:0}
+.amtag{font-family:'IBM Plex Mono',monospace;font-size:7px;padding:1px 5px;border-radius:2px;flex-shrink:0;border:1px solid}
+.mt-a{background:var(--apr-l);color:var(--apr);border-color:rgba(59,130,246,.2)}
+.mt-m{background:var(--may-l);color:var(--may);border-color:rgba(16,185,129,.2)}
+.mt-j{background:var(--jun-l);color:var(--jun);border-color:rgba(168,85,247,.2)}
+.asbadge{font-family:'IBM Plex Mono',monospace;font-size:7px;padding:1px 6px;border-radius:2px;flex-shrink:0;border:1px solid}
+.sb-c{background:var(--green-l);color:var(--green);border-color:rgba(34,197,94,.18)}
+.sb-p{background:var(--bg4);color:var(--text3);border-color:var(--border2)}
+
+/* ── SUGGESTIONS ── */
+.sugg-page{padding:0 40px 60px;max-width:1480px;margin:0 auto;display:none}
+.sugg-page.on{display:block}
+.sugg-hero{padding:32px 0 24px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.sugg-hero h2{font-family:'Playfair Display',serif;font-size:32px;font-weight:900;letter-spacing:-.5px;margin-bottom:6px}
+.sugg-hero h2 em{color:var(--accent2);font-style:normal}
+.sugg-hero p{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text3);letter-spacing:.05em;line-height:1.7}
+.sugg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden;animation:up .35s ease both}
+.sc-head{padding:16px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.sc-name{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:var(--text);margin-bottom:2px}
+.sc-reps{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3)}
+.sc-verdict{font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:600;padding:3px 9px;border-radius:2px;border:1px solid;letter-spacing:.04em}
+.sv-ok{background:var(--green-l);color:var(--green);border-color:rgba(34,197,94,.18)}
+.sv-rk{background:var(--red-l);color:var(--red);border-color:rgba(244,63,94,.18)}
+.sc-prog{padding:10px 18px;background:var(--bg3);border-bottom:1px solid var(--border);display:flex;gap:6px}
+.scpm{flex:1;text-align:center;padding:6px;border-radius:4px;border:1px solid var(--border)}
+.scpm-mo{font-family:'IBM Plex Mono',monospace;font-size:8px;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px}
+.scpm-frac{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;line-height:1}
+.scpm-need{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);margin-top:2px}
+.scpm.m-apr .scpm-mo{color:var(--apr)}.scpm.m-may .scpm-mo{color:var(--may)}.scpm.m-jun .scpm-mo{color:var(--jun)}
+.scpm.done{background:var(--green-l);border-color:rgba(34,197,94,.2)}.scpm.done .scpm-frac{color:var(--green)}
+.scpm.partial{background:var(--amber-l);border-color:rgba(245,158,11,.2)}.scpm.partial .scpm-frac{color:var(--amber)}
+.scpm.empty{background:var(--bg4);border-color:var(--border2)}.scpm.empty .scpm-frac{color:var(--text3)}
+.scpm.future{background:var(--jun-l);border-color:rgba(168,85,247,.2)}.scpm.future .scpm-frac{color:var(--jun)}
+.sc-suggs{padding:14px 18px}
+.sc-sugg-title{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.sg{display:flex;gap:10px;padding:8px 10px;border-radius:4px;margin-bottom:6px;border:1px solid}
+.sg:last-child{margin-bottom:0}
+.sg.high{background:rgba(244,63,94,.05);border-color:rgba(244,63,94,.15)}
+.sg.med{background:rgba(245,158,11,.05);border-color:rgba(245,158,11,.12)}
+.sg.ok{background:rgba(34,197,94,.05);border-color:rgba(34,197,94,.12)}
+.sg.info{background:var(--bg3);border-color:var(--border2)}
+.sg-icon{font-size:14px;flex-shrink:0;margin-top:1px}
+.sg-title{font-family:'IBM Plex Sans',sans-serif;font-size:11px;font-weight:600;color:var(--text);margin-bottom:2px}
+.sg.high .sg-title{color:var(--red)}.sg.med .sg-title{color:var(--amber)}.sg.ok .sg-title{color:var(--green)}
+.sg-desc{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text3);line-height:1.6}
+
+/* ── FLOAT PANEL ── */
+.fp{position:fixed;bottom:20px;right:20px;z-index:150;background:var(--bg2);border:1px solid var(--border2);border-radius:7px;padding:14px 18px;box-shadow:0 20px 60px rgba(0,0,0,.7);display:none;flex-direction:column;gap:10px;min-width:200px}
+.fp.on{display:flex;animation:slideUp .3s ease}
+.fp-t{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+.fp-n{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;color:var(--amber);line-height:1}
+.fp-s{font-family:'IBM Plex Mono',monospace;font-size:8px;color:var(--text3)}
+.fp-btns{display:flex;gap:7px}
+.fpb{font-family:'IBM Plex Mono',monospace;font-size:9px;padding:6px 12px;border-radius:3px;cursor:pointer;border:1px solid;transition:all .18s;flex:1;text-align:center}
+.fpb.pr{background:var(--accent);border-color:var(--accent);color:#fff}.fpb.pr:hover{background:var(--accent2)}
+.fpb.gh{background:transparent;border-color:var(--border2);color:var(--text2)}.fpb.gh:hover{border-color:var(--red);color:var(--red)}
+
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-i{font-size:28px;margin-bottom:8px;opacity:.3}
+.empty-t{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.05em}
+@media(max-width:680px){
+  .topnav-inner,.hero,.toolbar,.grid,.sugg-page,.page-tabs-inner,.sync-bar{padding-left:16px;padding-right:16px}
+  .grid,.sugg-grid{grid-template-columns:1fr}.hero-h{font-size:30px}
+  .stats-strip{flex-wrap:wrap}.sb{min-width:50%}.ov-counts{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="loading-logo">GKA Research<span>.</span></div>
+  <div class="loading-bar"><div class="loading-fill"></div></div>
+  <div class="loading-sub">Connecting to Firebase...</div>
+</div>
+
+<!-- SYNC TOAST -->
+<div class="sync-toast" id="syncToast"></div>
+
+<!-- TOPNAV -->
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="logo">GKA Research<span style="color:var(--accent2)">.</span>
+      <span class="logo-sub">Q2 Live Tracker</span>
+    </div>
+    <div class="nav-right">
+      <div class="fb-status connecting" id="fbStatus">
+        <span class="fb-dot"></span><span id="fbStatusText">Connecting...</span>
+      </div>
+      <button class="hbtn export-btn" onclick="exportCSV()">↓ Export CSV</button>
+      <button class="hbtn csv-btn" onclick="openCSVModal()">↑ Upload CSV</button>
+      <button class="hbtn" id="editToggle" onclick="toggleEdit()">✎ <span id="editLbl">Edit Mode</span></button>
+      <span class="nbadge nb-year">May 2026</span>
+      <span class="nbadge nb-accent">Q2</span>
+    </div>
+  </div>
+</nav>
+
+<!-- PAGE TABS -->
+<div class="page-tabs">
+  <div class="page-tabs-inner">
+    <button class="ptab active" id="tab-dashboard" onclick="showPage('dashboard')">Dashboard<span class="pcount">11</span></button>
+    <button class="ptab" id="tab-suggestions" onclick="showPage('suggestions')">Suggestions &amp; Targets<span class="pcount">11</span></button>
+  </div>
+</div>
+
+<!-- CSV MODAL -->
+<div class="modal-bg" id="csvModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <div>
+        <div class="modal-title">Upload Updated CSV</div>
+        <div class="modal-sub">Detected changes are merged and synced to all devices via Firebase</div>
+      </div>
+      <button class="modal-close" onclick="closeCSVModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="csvFileInput" accept=".csv" onchange="handleCSVFile(this.files[0])">
+        <div class="drop-icon">📄</div>
+        <div class="drop-title">Drop CSV file here or click to browse</div>
+        <div class="drop-sub">Accepts GKA_Sheet export · Required columns: <strong>Account, Month, Status, Researcher</strong></div>
+      </div>
+      <div class="upload-preview" id="uploadPreview">
+        <div class="up-header">
+          <span class="up-title">Detected changes</span>
+          <span class="up-stat" id="upStat"></span>
+        </div>
+        <div class="up-changes" id="upChanges"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="mbtn mbtn-cancel" onclick="closeCSVModal()">Cancel</button>
+      <button class="mbtn mbtn-apply" id="applyBtn" disabled onclick="applyCSVChanges()">Apply &amp; Sync to All Devices</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="page-dashboard">
+  <div class="hero">
+    <div class="hero-ey">// GKA Research Team · Monotype · Firebase Real-time Sync</div>
+    <div class="hero-h">Q2 Account Completion<br><em>Tracker</em></div>
+    <div class="hero-rule">PAYOUT RULE — Complete threshold (⌈Q2 total ÷ 3⌉) in at least 2 of 3 months · Apr, May, Jun 2026 · 11 Researchers · 437 Accounts<br>LIVE SYNC — All edits and CSV uploads broadcast to every device within 1 second via Firebase</div>
+    <div class="stats-strip" id="statsStrip"></div>
+  </div>
+  <div class="sync-bar" id="syncBar">Waiting for data...</div>
+  <div class="toolbar">
+    <button class="tbtn active" data-f="all">All</button>
+    <button class="tbtn" data-f="eligible">Eligible</button>
+    <button class="tbtn" data-f="at_risk">At Risk</button>
+    <div class="tsep"></div>
+    <button class="tbtn" data-f="apr">April</button>
+    <button class="tbtn" data-f="may">May</button>
+    <button class="tbtn" data-f="jun">June</button>
+    <div class="tsep"></div>
+    <div class="tsearch"><input type="text" id="searchInput" placeholder="Search researcher…"></div>
+    <div class="edit-hint" id="editHint">✎ Click completed count to update · Changes sync to all devices</div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- SUGGESTIONS -->
+<div id="page-suggestions" class="sugg-page">
+  <div class="sugg-hero">
+    <h2>Suggestions &amp; <em>Targets</em></h2>
+    <p>Personalised action plan · Based on live data · Rule: meet ⌈total÷3⌉ in 2 of 3 months for payout eligibility</p>
+  </div>
+  <div class="sugg-grid" id="suggGrid"></div>
+</div>
+
+<!-- FLOAT PANEL -->
+<div class="fp" id="fp">
+  <div class="fp-t">Unsaved Changes</div>
+  <div><div class="fp-n" id="fpN">0</div><div class="fp-s">pending — will sync on save</div></div>
+  <div class="fp-btns">
+    <button class="fpb pr" onclick="exportCSV()">Export CSV</button>
+    <button class="fpb gh" onclick="discardAll()">Discard</button>
+  </div>
+</div>
+
+<script>
+
+// ── CONSTANTS ──────────────────────────────────────────────────────────────
+const FB_URL = "https://gka-tracker-default-rtdb.firebaseio.com";
+const FB_PATH = FB_URL + "/gka_q2_2026.json";
+const FB_COUNTS_PATH = FB_URL + "/gka_q2_2026/counts.json";
+const FB_TS_PATH = FB_URL + "/gka_q2_2026/last_updated.json";
+const BASE_DATA = [{"name":"Harshal Mourya","reps":["David Morgan (Apr)","Jack Mackintosh (Apr)","Nick Hansen (May/Jun)"],"q2_total":50,"threshold":17,"completed":14,"pending":36,"overall_pct":28.0,"apr":{"total":12,"completed":12,"pending":0,"pct":100.0},"may":{"total":21,"completed":2,"pending":19,"pct":9.5},"jun":{"total":17,"completed":0,"pending":17,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"Banco Mercantil del Norte S.A.","month":"April","status":"Completed","sales_rep":"David Morgan","psd":"PSD-154734"},{"account":"Elevance Health","month":"April","status":"Completed","sales_rep":"David Morgan","psd":"PSD-155332"},{"account":"Fosun International Limited","month":"April","status":"Completed","sales_rep":"Jack Mackintosh","psd":"PSD - 155643"},{"account":"HEMA B.V","month":"April","status":"Completed","sales_rep":"Jack Mackintosh","psd":"PSD-153326"},{"account":"Hanwha Group","month":"April","status":"Completed","sales_rep":"David Morgan","psd":"PSD-152616"},{"account":"Playtika Ltd.","month":"April","status":"Completed","sales_rep":"Jack Mackintosh","psd":"PSD-154169"},{"account":"Public Service Enterprise Group Incorporated","month":"April","status":"Completed","sales_rep":"David Morgan","psd":"PSD-156059"},{"account":"Red Bull Gmbh","month":"April","status":"Completed","sales_rep":"Jack Mackintosh","psd":"PSD-155078"},{"account":"Safety Insurance Company","month":"April","status":"Completed","sales_rep":"David Morgan","psd":"PSD-154935"},{"account":"Singapore Airlines Limited","month":"April","status":"Completed","sales_rep":"Jack Mackintosh","psd":"PSD-156902"},{"account":"Workiva Inc.","month":"April","status":"Completed","sales_rep":"David Morgan","psd":"PSD - 157041"},{"account":"Zalando SE","month":"April","status":"Completed","sales_rep":"Jack Mackintosh","psd":"PSD-156906"},{"account":"Century Intermediate Holding Company","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Deluxe Corporation","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"EVERSANA INTOUCH - Chicago","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Houghton Mifflin Harcourt Company","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Intercontinental Exchange, Inc.","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Kaiser Permanente Inc.","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"LSC Communications, Inc.","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Nutrien Ltd.","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Quad/Graphics, Inc.","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"RR Donneley","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Simon & Schuster","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Southern Graphic Systems - Canada, LTD.","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Taylor Corporation","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Texas Instruments Incorporated","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"The Cigna Group","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Transcontinental Inc. and all Affiliated Companies","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Veralto","month":"June","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"AbbVie, Inc.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Altria Group, Inc.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Aon plc","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Eli Lilly and Company","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Fiserv, Inc.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"George Weston Limited","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Hearst Corporation","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Hitachi, Ltd.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"IAC Inc.","month":"May","status":"Completed","sales_rep":"Nick Hansen","psd":"PSD-157897"},{"account":"Lamar Advertising Company","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Molson Coors Beverage Company","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"National Amusements, Inc.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"News Corporation","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"S. C. Johnson & Son, Inc.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Southern Graphics Inc.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Syneos Health, Inc.","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Takeda Pharmaceutical Company Limited","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Target Corporation","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"The Woodbridge Company Limited","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":""},{"account":"Tyson Foods, Inc.","month":"May","status":"Completed","sales_rep":"Nick Hansen","psd":"PSD-158040"},{"account":"Viacom International Inc ( National Amusements, Inc. )","month":"May","status":"Pending","sales_rep":"Nick Hansen","psd":"PSD-158188"}]},{"name":"Harshit Sharma","reps":["Oriane Ndakoze","Star Jeries"],"q2_total":40,"threshold":14,"completed":14,"pending":26,"overall_pct":35.0,"apr":{"total":12,"completed":12,"pending":0,"pct":100.0},"may":{"total":14,"completed":2,"pending":12,"pct":14.3},"jun":{"total":14,"completed":0,"pending":14,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"3M Company","month":"April","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-154689"},{"account":"HORNBACH Holding AG & Co. KGaA","month":"April","status":"Completed","sales_rep":"Oriane Ndakoze","psd":"PSD-157033"},{"account":"NIKE, Inc.","month":"April","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-155608"},{"account":"Otis Worldwide Corporation","month":"April","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-155467"},{"account":"Palo Alto Networks, Inc.","month":"April","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-153793"},{"account":"Pepsico","month":"April","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-155609"},{"account":"Schweizerische Nationalbank","month":"April","status":"Completed","sales_rep":"Oriane Ndakoze","psd":"PSD-157154"},{"account":"State Street","month":"April","status":"Completed","sales_rep":"Clayton Ramones","psd":"PSD-157441"},{"account":"SynTao Co., Ltd","month":"April","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-156878"},{"account":"Wella International","month":"April","status":"Completed","sales_rep":"Oriane Ndakoze","psd":"PSD-156894"},{"account":"Wells Fargo","month":"April","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-155468"},{"account":"adidas AG","month":"April","status":"Completed","sales_rep":"Oriane Ndakoze","psd":"PSD-157157"},{"account":"Agnaten SE","month":"June","status":"Pending","sales_rep":"Oriane Ndakoze","psd":""},{"account":"Apollo Global Management, Inc.","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Axel Springer SE","month":"June","status":"Pending","sales_rep":"Oriane Ndakoze","psd":""},{"account":"Carrier Global","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Cheniere Energy, Inc.","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Emerson Electric Co.","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"EssilorLuxottica Soci\u00e9t\u00e9 anonyme","month":"June","status":"Pending","sales_rep":"Oriane Ndakoze","psd":""},{"account":"Great Wall Motor Company Limited","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"KKR & Co. Inc.","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Migros-Genossenschafts-Bund","month":"June","status":"Pending","sales_rep":"Oriane Ndakoze","psd":""},{"account":"Mitsubishi Electric Corporation","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Pacific Gas And Electric Company","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Roche Holding AG","month":"June","status":"Pending","sales_rep":"Oriane Ndakoze","psd":""},{"account":"Yahoo, Inc","month":"June","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Bertelsmann Stiftung","month":"May","status":"Pending","sales_rep":"Oriane Ndakoze","psd":"PSD-157437"},{"account":"Bytedance","month":"May","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Chipotle Mexican Grill, Inc.","month":"May","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Colgate-Palmolive Company","month":"May","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Delta Air Lines","month":"May","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Deutsche Telekom AG","month":"May","status":"Pending","sales_rep":"Oriane Ndakoze","psd":"PSD-158080"},{"account":"Environmental Systems Research Institute, Inc.","month":"May","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Epic Games, Inc.","month":"May","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Instructure Holdings Inc","month":"May","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-157934"},{"account":"Jab Holding Company S.\u00c3\u00a0.R.L.","month":"May","status":"Pending","sales_rep":"Oriane Ndakoze","psd":""},{"account":"Nissan Motor Co., Ltd.","month":"May","status":"Pending","sales_rep":"Star Jeries","psd":""},{"account":"Schwarz Zentrale Dienste KG","month":"May","status":"Pending","sales_rep":"Oriane Ndakoze","psd":"PSD-158082"},{"account":"Siemens Aktiengesellschaft","month":"May","status":"Pending","sales_rep":"Oriane Ndakoze","psd":"PSD-158060"},{"account":"State Street Bank and Trust Company","month":"May","status":"Completed","sales_rep":"Star Jeries","psd":"PSD-157441"}]},{"name":"Isha Sherawat","reps":["David Morgan (May/Jun)","Jack Mackintosh (May/Jun)","Nick Hansen (Apr)"],"q2_total":33,"threshold":11,"completed":10,"pending":23,"overall_pct":30.3,"apr":{"total":9,"completed":9,"pending":0,"pct":100.0},"may":{"total":16,"completed":1,"pending":15,"pct":6.2},"jun":{"total":8,"completed":0,"pending":8,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"AIR LIQUIDE S.A","month":"April","status":"Completed","sales_rep":"Meziane Hassani","psd":"PSD-154148"},{"account":"Danone S.A.","month":"April","status":"Completed","sales_rep":"Meziane Hassani","psd":"PSD-156870"},{"account":"Donnelley Financial Solutions","month":"April","status":"Completed","sales_rep":"Nick Hansen","psd":"PSD-154711"},{"account":"Groupe Industriel Marcel Dassault","month":"April","status":"Completed","sales_rep":"Meziane Hassani","psd":"PSD-154237"},{"account":"McGraw-Hill LLC","month":"April","status":"Completed","sales_rep":"Nick Hansen","psd":"PSD-156054"},{"account":"Merck & Co., Inc.","month":"April","status":"Completed","sales_rep":"Nick Hansen","psd":"PSD-155210"},{"account":"P&G (The Procter & Gamble U.S. Business Services Company)","month":"April","status":"Completed","sales_rep":"Nick Hansen","psd":"PSD-154632"},{"account":"Rogers Communications Inc.","month":"April","status":"Completed","sales_rep":"Nick Hansen","psd":"PSD-156913"},{"account":"Sanofi","month":"April","status":"Completed","sales_rep":"Meziane Hassani","psd":"PSD-157333"},{"account":"Banco de Sabadell, S.A.","month":"June","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Capital One Financial","month":"June","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Greentube GmbH","month":"June","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Haier Group Corporation","month":"June","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Mediahuis TPS","month":"June","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Prudential Financial, Inc.","month":"June","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"The Hartford Financial Services Group, Inc.","month":"June","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Thermo Fisher Scientific Inc.","month":"June","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"American International Group Inc","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Arch Parent Inc.","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Corebridge Financial","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Elevance Health","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Jardine Matheson Holdings Limited","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Jones Financial Companies LLLP","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Jones Financial Companies LLLP","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Kering SA","month":"May","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Koninklijke Ahold Delhaize N.V.","month":"May","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Sanoma Group","month":"May","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Telef\u00f3nica, S.A.","month":"May","status":"Pending","sales_rep":"Jack Mackintosh","psd":"PSD-157747"},{"account":"The kraft heinz company","month":"May","status":"Completed","sales_rep":"David Morgan","psd":"PSD - 157747"},{"account":"Universal Music Group, Inc.","month":"May","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Vivendi Hachette US and UK","month":"May","status":"Pending","sales_rep":"Jack Mackintosh","psd":""},{"account":"Workiva Inc.","month":"May","status":"Pending","sales_rep":"David Morgan","psd":""},{"account":"Zalando SE","month":"May","status":"Pending","sales_rep":"Jack Mackintosh","psd":""}]},{"name":"Jai Guglani","reps":["Amy Lombardi","Tabea Fina"],"q2_total":32,"threshold":11,"completed":14,"pending":18,"overall_pct":43.8,"apr":{"total":8,"completed":8,"pending":0,"pct":100.0},"may":{"total":13,"completed":6,"pending":7,"pct":46.2},"jun":{"total":11,"completed":0,"pending":11,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"BASF SE","month":"April","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD - 153862"},{"account":"C.H. Boehringer Sohn AG & Co. KG","month":"April","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-155301"},{"account":"Davide Campari-Milano N.V.","month":"April","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-155298"},{"account":"Dr. August Oetker Nahrungsmittel KG","month":"April","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-154614"},{"account":"NBCUniversal Media, LLC","month":"April","status":"Completed","sales_rep":"Tabea Fina","psd":"PSD-153622"},{"account":"Sky UK Limited","month":"April","status":"Completed","sales_rep":"Tabea Fina","psd":"PSD-153459"},{"account":"Unilever PLC prior to Dual Listing","month":"April","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-155507"},{"account":"WarnerMedia Services LLC","month":"April","status":"Completed","sales_rep":"Tabea Fina","psd":"PSD-154887"},{"account":"American Express","month":"June","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Compagnie Financi\u00e8re Richemont SA","month":"June","status":"Pending","sales_rep":"Amy Lombardi","psd":""},{"account":"Informa Group Limited","month":"June","status":"Pending","sales_rep":"Amy Lombardi","psd":""},{"account":"Isuzu Motors Limited","month":"June","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Maxingvest GmbH & Co. KGaA","month":"June","status":"Pending","sales_rep":"Amy Lombardi","psd":""},{"account":"Nestl\u00e9 S.A.","month":"June","status":"Pending","sales_rep":"Amy Lombardi","psd":""},{"account":"Netflix, Inc.","month":"June","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Sandoz AG","month":"June","status":"Pending","sales_rep":"Amy Lombardi","psd":""},{"account":"Subaru of America Inc.","month":"June","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"The Kroger Co.","month":"June","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Wesfarmers Limited","month":"June","status":"Pending","sales_rep":"Amy Lombardi","psd":""},{"account":"BCE Inc.","month":"May","status":"Completed","sales_rep":"Tabea Fina","psd":"PSD-158059"},{"account":"Comcast Corporation","month":"May","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Commonwealth Bank of Australia","month":"May","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-157994"},{"account":"Consolidated Edison, Inc.","month":"May","status":"Pending","sales_rep":"Tabea Fina","psd":"PSD-158766"},{"account":"D.C. Thomson & Co. Ltd.","month":"May","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-158406"},{"account":"DENSO Corporation","month":"May","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Expedia Group","month":"May","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Fairfax Financial Holdings Limited","month":"May","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Google LLC","month":"May","status":"Completed","sales_rep":"Tabea Fina","psd":"PSD - 157410"},{"account":"Lions Gate Entertainment Corp.","month":"May","status":"Pending","sales_rep":"Tabea Fina","psd":""},{"account":"Santos QNT Pty. Ltd.","month":"May","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-157037"},{"account":"Telstra Group Limited","month":"May","status":"Completed","sales_rep":"Amy Lombardi","psd":"PSD-158530"},{"account":"The Hershey Company","month":"May","status":"Pending","sales_rep":"Tabea Fina","psd":""}]},{"name":"Khushi Chadha","reps":["Tim Winterer","Mark Lendrum"],"q2_total":34,"threshold":12,"completed":7,"pending":27,"overall_pct":20.6,"apr":{"total":9,"completed":7,"pending":2,"pct":77.8},"may":{"total":13,"completed":0,"pending":13,"pct":0.0},"jun":{"total":12,"completed":0,"pending":12,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"ABB Ltd","month":"April","status":"Completed","sales_rep":"Mark Lendrum","psd":"PSD-155819"},{"account":"Accenture plc","month":"April","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Bayer Aktiengesellschaft","month":"April","status":"Completed","sales_rep":"Tim Winterer","psd":"PSD-154639"},{"account":"Chubb Limited","month":"April","status":"Completed","sales_rep":"Tim Winterer","psd":"PSD-157739"},{"account":"Deutsche Post AG","month":"April","status":"Completed","sales_rep":"Tim Winterer","psd":"PSD-154329"},{"account":"Henkel AG & Co. KGaA","month":"April","status":"Completed","sales_rep":"Tim Winterer","psd":"PSD-155810"},{"account":"IHG Global","month":"April","status":"Completed","sales_rep":"Mark Lendrum","psd":"PSD-157071"},{"account":"Imperial Brands PLC","month":"April","status":"Completed","sales_rep":"Mark Lendrum","psd":"PSD-157785"},{"account":"Natwest Group PLC","month":"April","status":"Pending","sales_rep":"Mark Lendrum","psd":"PSD-158189"},{"account":"Bayerische Motoren Werke Aktiengesellschaft","month":"June","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Commerzbank AG","month":"June","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Compass Group PLC","month":"June","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Diageo Brands BV","month":"June","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Galp Energia, SGPS, S.A","month":"June","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Heinrich Bauer Verlag KG","month":"June","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Mercedes-Benz Group AG","month":"June","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"ORLEN S.A.","month":"June","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"REWE-ZENTRALFINANZ eG","month":"June","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Swedbank AB (publ)","month":"June","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"TX Group AG","month":"June","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Talanx AG","month":"June","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Allianz SE","month":"May","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Aptiv PLC","month":"May","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Continental Aktiengesellschaft","month":"May","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"DSV A/S","month":"May","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Daimler Truck Holding AG","month":"May","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Deutsche Lufthansa AG","month":"May","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"E.ON SE","month":"May","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Erich Sixt Verm\u00f6gensverwaltung GmbH","month":"May","status":"Pending","sales_rep":"Tim Winterer","psd":""},{"account":"Ferguson Enterprises Inc.","month":"May","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Future Publishing Limited","month":"May","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Hac\u0131 \u00d6mer Sabanc\u0131 Holding A.\u015e. (Sabanci Holding)","month":"May","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Philips / Koninklijke Philips N.V.","month":"May","status":"Pending","sales_rep":"Mark Lendrum","psd":""},{"account":"Raiffeisen Bank International AG","month":"May","status":"Pending","sales_rep":"Tim Winterer","psd":""}]},{"name":"Mustafa Irfan","reps":["Sam Webster","Ryan Williams"],"q2_total":38,"threshold":13,"completed":8,"pending":30,"overall_pct":21.1,"apr":{"total":7,"completed":7,"pending":0,"pct":100.0},"may":{"total":16,"completed":1,"pending":15,"pct":6.2},"jun":{"total":15,"completed":0,"pending":15,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"Bacardi-Martini BV","month":"April","status":"Completed","sales_rep":"Sam Webster","psd":"PSD-154369"},{"account":"Hero Group AG","month":"April","status":"Completed","sales_rep":"Sam Webster","psd":"PSD-154981"},{"account":"International Business Machines Corporation (IBM)","month":"April","status":"Completed","sales_rep":"Ryan Williams","psd":"PSD-157036"},{"account":"Las Vegas Sands Corp.","month":"April","status":"Completed","sales_rep":"Ryan Williams","psd":"PSD-157858"},{"account":"United Parcel Service, Inc.","month":"April","status":"Completed","sales_rep":"Ryan Williams","psd":"PSD-155206"},{"account":"Volkswagen AG","month":"April","status":"Completed","sales_rep":"Sam Webster","psd":"PSD-155296"},{"account":"Volvo Car Corporation","month":"April","status":"Completed","sales_rep":"Sam Webster","psd":"PSD-157258"},{"account":"Access UK Ltd","month":"June","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Arthur J. Gallagher & Co.","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"BP International Ltd","month":"June","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Barclays PLC","month":"June","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Canadian Pacific Kansas City Limited","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Capital One Financial","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Haleon plc","month":"June","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Motorola Solutions, Inc.","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Pearson plc","month":"June","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"S&P Global Inc.","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"STMicroelectronics International NV","month":"June","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Salesforce, Inc","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Schindler Holding AG","month":"June","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"The Travelers Companies, Inc.","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Verizon Communications Inc.","month":"June","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"3i Group plc","month":"May","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"ASR Nederland N.V.","month":"May","status":"Completed","sales_rep":"Sam Webster","psd":"PSD-158042"},{"account":"Aegon Ltd.","month":"May","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Costco Wholesale Corporation","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Discover Financial Services (we have this under Capital One)","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"FedEx Corporation","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"GSK plc","month":"May","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Lennar Corporation","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Mondelez International","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Rakuten Group, Inc. / Rakuten Kobo, Inc.","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"Roper Technologies, Inc.","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"ServiceNow","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""},{"account":"T. Vakiflar Bankasi T.A.O.","month":"May","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"TCL Technology Group Corporation","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":"PSD-158557"},{"account":"Vodafone Group Plc","month":"May","status":"Pending","sales_rep":"Sam Webster","psd":""},{"account":"Walgreens Boots Alliance, Inc.","month":"May","status":"Pending","sales_rep":"Ryan Williams","psd":""}]},{"name":"Nandini Dhoundiyal","reps":["Andrew Stadvec","Michael Gerstein"],"q2_total":53,"threshold":18,"completed":27,"pending":26,"overall_pct":50.9,"apr":{"total":19,"completed":19,"pending":0,"pct":100.0},"may":{"total":16,"completed":8,"pending":8,"pct":50.0},"jun":{"total":18,"completed":0,"pending":18,"pct":0.0},"apr_elig":true,"may_elig":false,"jun_elig":false,"months_met":1,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"Ameriprise Financial Services, LLC","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-153423"},{"account":"Automatic Data Processing, Inc.","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-156045"},{"account":"Cardinal Health, Inc.","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-155636"},{"account":"Chevron Corporation","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-154157"},{"account":"Cox Enterprises, Inc.","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-155337"},{"account":"Cummins, Inc.","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-155850"},{"account":"Fifth Third Bancorp","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-155670"},{"account":"Flutter Entertainment Plc","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-155087"},{"account":"Japan Tobacco Inc.","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-155974"},{"account":"Kimberly-Clark Corporation (Kenvue)","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-154603"},{"account":"Kirin Holdings Company, Limited","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-154833"},{"account":"Marriott Vacations Worldwide Corporation","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-154800"},{"account":"Mattel, Inc.","month":"April","status":"Completed","sales_rep":"Clayton Ramones","psd":"PSD-156820"},{"account":"Mattel, Inc.","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-156820"},{"account":"Morgan Stanley Services Group Inc.","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-154332"},{"account":"Point32Health Services, Inc.","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-156918"},{"account":"SiriusXM","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-153838"},{"account":"TIAA-CREF Trust Company, FSB","month":"April","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-154586"},{"account":"The Northern Trust Company","month":"April","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-154066"},{"account":"AT&T","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Alibaba Group Holding Limited","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Amazon","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Block Inc","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Bridgestone","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Canva, Inc.","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Church & Dwight Co., Inc.","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Figma","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Ford Motor Company","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"GE Precision Healthcare LLC","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"General Mills, Inc.","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Goldman Sachs","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Hilton","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Kellanova","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Marriott","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Mars","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Squarespace","month":"June","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"The Coca-Cola Company","month":"June","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Asahi Group Holdings, Ltd.","month":"May","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-157026"},{"account":"Bristol Myers Squibb","month":"May","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"CVS Health","month":"May","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-157286"},{"account":"General Dynamics","month":"May","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-157887"},{"account":"General Electric Company","month":"May","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Hyatt","month":"May","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Johnson & Johnson","month":"May","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-158190"},{"account":"LG Electronics Inc.","month":"May","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-157345"},{"account":"Liberty Media Corporation","month":"May","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Live Nation Entertainment","month":"May","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-157588"},{"account":"Morningstar, Inc.","month":"May","status":"Pending","sales_rep":"Michael Gerstein","psd":""},{"account":"Nasdaq, Inc.","month":"May","status":"Completed","sales_rep":"Andrew Stadvec","psd":"PSD-158338"},{"account":"PPG Industries, Inc.","month":"May","status":"Completed","sales_rep":"Michael Gerstein","psd":"PSD-157173"},{"account":"Tencent Holdings Limited","month":"May","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Textron Inc.","month":"May","status":"Pending","sales_rep":"Andrew Stadvec","psd":""},{"account":"Zoetis Inc.","month":"May","status":"Pending","sales_rep":"Michael Gerstein","psd":""}]},{"name":"Nomita","reps":["Gemma Rafferty","Meziane Hassani"],"q2_total":28,"threshold":10,"completed":11,"pending":17,"overall_pct":39.3,"apr":{"total":9,"completed":7,"pending":2,"pct":77.8},"may":{"total":10,"completed":4,"pending":6,"pct":40.0},"jun":{"total":9,"completed":0,"pending":9,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"Cr\u00e9dit Mutuel","month":"April","status":"Pending","sales_rep":"Meziane Hassani","psd":"PSD-155212"},{"account":"Duke Energy Corporation","month":"April","status":"Completed","sales_rep":"Clayton Ramones","psd":"PSD-155489"},{"account":"Jaguar Land Rover Limited","month":"April","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-155657"},{"account":"Liberty Global Ltd.","month":"April","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-154147"},{"account":"Nintendo Co., Ltd.","month":"April","status":"Completed","sales_rep":"Clayton Ramones","psd":"PSD-157229"},{"account":"Otto Group GmbH","month":"April","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-155651"},{"account":"Riot Games","month":"April","status":"Completed","sales_rep":"Clayton Ramones","psd":"PSD-153617"},{"account":"Swisscom AG","month":"April","status":"Pending","sales_rep":"Gemma Rafferty","psd":""},{"account":"William Grant & Sons, Inc.","month":"April","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-154513"},{"account":"BAE Systems plc","month":"June","status":"Pending","sales_rep":"Gemma Rafferty","psd":""},{"account":"Compagnie de Saint-Gobain S.A.","month":"June","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"HSBC","month":"June","status":"Pending","sales_rep":"Gemma Rafferty","psd":""},{"account":"Ko\u00e7 Holding","month":"June","status":"Pending","sales_rep":"Gemma Rafferty","psd":""},{"account":"L'Or\u00e9al S.A.","month":"June","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"Schneider Electric S.E.","month":"June","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"Soci\u00e9t\u00e9 G\u00e9n\u00e9rale Soci\u00e9t\u00e9 anonyme","month":"June","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"Standard Bank Group Limited","month":"June","status":"Pending","sales_rep":"Gemma Rafferty","psd":""},{"account":"Techtronic Industries Company Limited (Milwaukee Electric Tool Corporation)","month":"June","status":"Pending","sales_rep":"Gemma Rafferty","psd":""},{"account":"Groupe Canal Plus SA","month":"May","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"LVMH Mo\u00ebt Hennessy - Louis Vuitton, Soci\u00e9t\u00e9 Europ\u00e9enne","month":"May","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"PKO Bank Polski SA","month":"May","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-154726"},{"account":"RELX PLC","month":"May","status":"Pending","sales_rep":"Gemma Rafferty","psd":""},{"account":"SAP SE","month":"May","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"SSE plc","month":"May","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-155487"},{"account":"Safran SA","month":"May","status":"Pending","sales_rep":"Meziane Hassani","psd":""},{"account":"Svenska Handelsbanken AB","month":"May","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-155488"},{"account":"TE Connectivity Ltd.","month":"May","status":"Completed","sales_rep":"Gemma Rafferty","psd":"PSD-157488"},{"account":"Telefonaktiebolaget LM Ericsson (publ)","month":"May","status":"Pending","sales_rep":"Gemma Rafferty","psd":""}]},{"name":"Palak Singh","reps":["Jackie Thomas","James Fitzgerald"],"q2_total":43,"threshold":15,"completed":14,"pending":29,"overall_pct":32.6,"apr":{"total":14,"completed":14,"pending":0,"pct":100.0},"may":{"total":21,"completed":0,"pending":21,"pct":0.0},"jun":{"total":8,"completed":0,"pending":8,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"AXA SA","month":"April","status":"Completed","sales_rep":"James Fitzgerald","psd":"PSD-154346"},{"account":"Bouygues SA","month":"April","status":"Completed","sales_rep":"James Fitzgerald","psd":"PSD-157595"},{"account":"Capgemini SE","month":"April","status":"Completed","sales_rep":"James Fitzgerald","psd":"PSD-156818"},{"account":"Daiichi Sankyo Company, Limited","month":"April","status":"Completed","sales_rep":"Jackie Thomas","psd":"PSD-157028"},{"account":"IBERIA LAE SA","month":"April","status":"Completed","sales_rep":"James Fitzgerald","psd":"PSD-154476"},{"account":"ITOCHU Corporation","month":"April","status":"Completed","sales_rep":"Jackie Thomas","psd":"PSD-157277"},{"account":"KDDI Corporation","month":"April","status":"Completed","sales_rep":"Jackie Thomas","psd":"PSD-154955"},{"account":"Midea Group (Shanghai) Co., Ltd.","month":"April","status":"Completed","sales_rep":"Jackie Thomas","psd":"PSD-158438"},{"account":"Newell Brands Inc.","month":"April","status":"Completed","sales_rep":"Jackie Thomas","psd":"PSD-155189"},{"account":"Otsuka Holdings Co., Ltd.","month":"April","status":"Completed","sales_rep":"Jackie Thomas","psd":"PSD-155530"},{"account":"Pernod Ricard SA","month":"April","status":"Completed","sales_rep":"James Fitzgerald","psd":"PSD-154168"},{"account":"Under Armour","month":"April","status":"Completed","sales_rep":"Jackie Thomas","psd":"PSD-155646"},{"account":"Vinci SA","month":"April","status":"Completed","sales_rep":"James Fitzgerald","psd":"PSD-156914"},{"account":"Westpac Banking Corporation","month":"April","status":"Completed","sales_rep":"James Fitzgerald","psd":"PSD-157172"},{"account":"Apollo Global Management, Inc.","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Blackstone Inc.","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"HCA Management Services, LP.","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Intact Financial Corporation","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"NRG Energy, Inc.","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"NRG Energy, Inc.","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Penske Corporation, Inc.","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Power Corporation of Canada","month":"June","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Anheuser-Busch InBev SA/NV","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Australia and New Zealand Banking Group Limited","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Banco Santander, S.A.","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Fast Retailing Co., Ltd.","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Guotai Junan Securities Co., Ltd.","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"HCA Management Services, LP.","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"HERMES INTERNATIONAL","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Industria de Dise\u00f1o Textil, S.A.","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"International Consolidated Airlines Group S.A.","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Ita\u00fasa S.A.","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Macquarie Group","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Molina Healthcare, Inc.","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Moody's Corporation","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"Orange S.A.","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Pentland Capital Limited","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Recruit Holdings Co., Ltd.","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":"PSD-157776"},{"account":"Stellantis N.V.","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"Thales","month":"May","status":"Pending","sales_rep":"James Fitzgerald","psd":""},{"account":"The Bank of Nova Scotia","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":""},{"account":"The Vanguard Group","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":"PSD-158079"},{"account":"U.S. Bancorp","month":"May","status":"Pending","sales_rep":"Jackie Thomas","psd":""}]},{"name":"Shubham Singhal","reps":["Jaki Sutter","Iva Lollis"],"q2_total":48,"threshold":16,"completed":20,"pending":28,"overall_pct":41.7,"apr":{"total":14,"completed":14,"pending":0,"pct":100.0},"may":{"total":15,"completed":6,"pending":9,"pct":40.0},"jun":{"total":19,"completed":0,"pending":19,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"Anywhere Real Estate Services Group LLC","month":"April","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-155347"},{"account":"Bloomberg Inc.","month":"April","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-154695"},{"account":"Citigroup Inc.","month":"April","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-155858"},{"account":"Compass, Inc.","month":"April","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-157133"},{"account":"Dell Technologies Inc.","month":"April","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-156934"},{"account":"Fox Corporation","month":"April","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-155249"},{"account":"Funke Services GmbH","month":"April","status":"Completed","sales_rep":"Tim Winterer","psd":"PSD-154989"},{"account":"Intuit Inc","month":"April","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-154101"},{"account":"NEC Corporation","month":"April","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-157448"},{"account":"Snap Inc.","month":"April","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-155888"},{"account":"TD Bank Group","month":"April","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-156936"},{"account":"The Est\u00e9e Lauder Companies Inc.","month":"April","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-156822"},{"account":"The Home Depot, Inc.","month":"April","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-155889"},{"account":"The Scotts Miracle-Gro Company","month":"April","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-156852"},{"account":"Apple Inc.","month":"June","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"BOE Technology Group","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"China National Chemical Corporation Limited","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Corteva Agriscience LLC","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Honda Motor Co., Ltd.","month":"June","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"LONGi Green Energy Technology Co., Ltd.","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Meta Platforms Technologies, LLC","month":"June","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"Mizuho Financial Group, Inc.","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"PPL Corporation","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"PVH Corp.","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"PulteGroup","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Roark Capital Management LLC","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Sleep Number Corporation","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Softbank Group Japan Co., Ltd.","month":"June","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"Sumitomo Mitsui Financial Group, Inc.","month":"June","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"Take-Two Interactive Software, Inc.","month":"June","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"The Boeing Company","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Toyota Motor Corporation","month":"June","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"Zelis Healthcare, LLC","month":"June","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Danaher Corporation","month":"May","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-158257"},{"account":"Delta Electronics, Inc.","month":"May","status":"Pending","sales_rep":"Iva Lollis","psd":"PSD-158279"},{"account":"Fidelity National Financial, Inc.","month":"May","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Fidelity National Information Services, Inc.","month":"May","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Hasbro, Inc.","month":"May","status":"Completed","sales_rep":"Iva Lollis","psd":"PSD-154102"},{"account":"MGA Entertainment, Inc.","month":"May","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-158258"},{"account":"Microsoft Corporation","month":"May","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"Nippon Telegraph and Telephone Corporation","month":"May","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-157548"},{"account":"Northrop Grumman Corporation","month":"May","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Public Storage Operating Company","month":"May","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-157547"},{"account":"Samsung Electronics Co Ltd","month":"May","status":"Pending","sales_rep":"Jaki Sutter","psd":"PSD-157546"},{"account":"Scholastic, Inc.","month":"May","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Sony Group Corporation","month":"May","status":"Pending","sales_rep":"Jaki Sutter","psd":""},{"account":"The PNC Financial Services Group, Inc.","month":"May","status":"Pending","sales_rep":"Iva Lollis","psd":""},{"account":"Zoom Video Communications, Inc.","month":"May","status":"Completed","sales_rep":"Jaki Sutter","psd":"PSD-157451"}]},{"name":"Sucheta","reps":["Clayton Ramones","James Juneman"],"q2_total":38,"threshold":13,"completed":13,"pending":25,"overall_pct":34.2,"apr":{"total":9,"completed":9,"pending":0,"pct":100.0},"may":{"total":15,"completed":4,"pending":11,"pct":26.7},"jun":{"total":14,"completed":0,"pending":14,"pct":0.0},"apr_elig":false,"may_elig":false,"jun_elig":false,"months_met":0,"payout_eligible":false,"status":"at_risk","accounts":[{"account":"JPMorgan Chase & Co.","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-154739"},{"account":"Koch Industries, Inc.","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-154738"},{"account":"Norwegian Cruise Line Holdings Ltd.","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-153864"},{"account":"Qualcomm Incorporated","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-153427"},{"account":"Royal Caribbean Cruises Ltd.","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-155599"},{"account":"Seven & i Holdings Co., Ltd.","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-153547"},{"account":"Solventum US LLC","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-153865"},{"account":"Stryker Corporation","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-155510"},{"account":"United Airlines Holdings, Inc.","month":"April","status":"Completed","sales_rep":"James Juneman","psd":"PSD-155511"},{"account":"Abbott Laboratories","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Boston Scientific Corporation","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Canadian Imperial Bank of Commerce","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Kohl's Corporation","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Malayan Banking Berhad","month":"June","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"Medtronic plc","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Oversea-Chinese Banking Corporation Limited","month":"June","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"Panasonic Corporation","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Royal Bank of Canada","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Tapestry, Inc.","month":"June","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"Telus Communications Inc.","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"The TJX Companies, Inc.","month":"June","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"The Walt Disney Company","month":"June","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"Vertex Pharmaceuticals Incorporated","month":"June","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"BDO Unibank, Inc.","month":"May","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"Bank of Montreal","month":"May","status":"Completed","sales_rep":"James Juneman","psd":"PSD-155513"},{"account":"Brinker International, Inc.","month":"May","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Carnival Corporation","month":"May","status":"Completed","sales_rep":"James Juneman","psd":"PSD-157434"},{"account":"Crown Castle Inc.","month":"May","status":"Completed","sales_rep":"Clayton Ramones","psd":"PSD-157870"},{"account":"DocuSign, Inc.","month":"May","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"Electronic Arts Inc.","month":"May","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"Fubon Financial Holding Co., Ltd.","month":"May","status":"Pending","sales_rep":"Clayton Ramones","psd":""},{"account":"KeyCorp","month":"May","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Kia Corporation","month":"May","status":"Pending","sales_rep":"Clayton Ramones","psd":"PSD-158326"},{"account":"National Bank of Canada (Banque Nationale du Canada)","month":"May","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"The Sherwin-Williams Company","month":"May","status":"Completed","sales_rep":"James Juneman","psd":"PSD-157432"},{"account":"United Health Group","month":"May","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Wal-Mart Stores Inc","month":"May","status":"Pending","sales_rep":"James Juneman","psd":""},{"account":"Whirlpool Corporation","month":"May","status":"Pending","sales_rep":"James Juneman","psd":""}]}];
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let DATA = JSON.parse(JSON.stringify(BASE_DATA)); // deep copy
+let editMode=false, changes={}, openDrawers={}, activeTabs={};
+let activeFilter='all', activePage='dashboard', activeEditor=null;
+let pendingCSVChanges=null;
+let fbConnected=false, fbPolling=null;
+let lastSyncTime=null, lastSyncSource='', syncedResearchers=new Set();
+let localSessionId = Math.random().toString(36).slice(2,8);
+
+
+// ── RECOMPUTE ──────────────────────────────────────────────────────────────
+function recompute(r){
+  r.completed = r.apr.completed + r.may.completed + r.jun.completed;
+  r.pending = r.q2_total - r.completed;
+  r.overall_pct = r.q2_total>0 ? +(r.completed/r.q2_total*100).toFixed(1) : 0;
+  ['apr','may','jun'].forEach(m=>{
+    r[m].pct = r[m].total>0 ? +(r[m].completed/r[m].total*100).toFixed(1) : 0;
+    r[m].pending = r[m].total - r[m].completed;
+  });
+  r.apr_elig = r.apr.total>0 && r.apr.completed >= r.threshold;
+  r.may_elig = r.may.total>0 && r.may.completed >= r.threshold;
+  r.jun_elig = r.jun.total>0 && r.jun.completed >= r.threshold;
+  r.months_met = [r.apr_elig,r.may_elig,r.jun_elig].filter(Boolean).length;
+  r.payout_eligible = r.months_met >= 2;
+  r.status = r.payout_eligible ? 'eligible' : 'at_risk';
+}
+
+// ── FIREBASE HELPERS ────────────────────────────────────────────────────────
+async function fbRead(path){
+  try {
+    const res = await fetch(path);
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return await res.json();
+  } catch(e){ return null; }
+}
+
+async function fbWrite(path, data){
+  try {
+    const res = await fetch(path, {
+      method: 'PUT',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+    return res.ok;
+  } catch(e){ return false; }
+}
+
+async function fbPatch(path, data){
+  try {
+    const res = await fetch(path, {
+      method: 'PATCH',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify(data)
+    });
+    return res.ok;
+  } catch(e){ return false; }
+}
+
+// ── FIREBASE SYNC ───────────────────────────────────────────────────────────
+// We store only the mutable counts + a timestamp in Firebase
+// Structure: /gka_q2_2026/counts/[0..10]/{apr_c, may_c, jun_c}
+//            /gka_q2_2026/last_updated/{ts, source, session}
+
+async function pushToFirebase(source='manual'){
+  const counts = DATA.map(r => ({
+    name: r.name,
+    apr_c: r.apr.completed,
+    may_c: r.may.completed,
+    jun_c: r.jun.completed,
+  }));
+  const meta = {
+    ts: Date.now(),
+    source: source,
+    session: localSessionId,
+    readable: new Date().toLocaleString()
+  };
+  const ok1 = await fbWrite(FB_URL + '/gka_q2_2026/counts.json', counts);
+  const ok2 = await fbWrite(FB_URL + '/gka_q2_2026/last_updated.json', meta);
+  if(ok1 && ok2){
+    setFbStatus('live', '● Live');
+    showToast('Changes synced to all devices', 'sent');
+    return true;
+  }
+  setFbStatus('error', 'Sync failed');
+  return false;
+}
+
+async function pullFromFirebase(){
+  const counts = await fbRead(FB_URL + '/gka_q2_2026/counts.json');
+  const meta   = await fbRead(FB_URL + '/gka_q2_2026/last_updated.json');
+  return {counts, meta};
+}
+
+function applyFirebaseCounts(counts, meta, isInit=false){
+  if(!counts || !Array.isArray(counts)) return false;
+  let changed = false;
+  const changedNames = [];
+  counts.forEach((c, i) => {
+    if(!DATA[i] || DATA[i].name !== c.name) return;
+    const r = DATA[i];
+    if(r.apr.completed !== c.apr_c || r.may.completed !== c.may_c || r.jun.completed !== c.jun_c){
+      r.apr.completed = c.apr_c;
+      r.may.completed = c.may_c;
+      r.jun.completed = c.jun_c;
+      recompute(r);
+      changed = true;
+      changedNames.push(r.name);
+      syncedResearchers.add(i);
+    }
+  });
+  if(changed && !isInit){
+    const src = meta?.source || 'another device';
+    const ses = meta?.session;
+    // Don't show toast for our own changes
+    if(ses !== localSessionId){
+      showToast(`Updated by ${src} — ${changedNames.join(', ')}`, 'incoming');
+      lastSyncTime = new Date();
+      lastSyncSource = meta?.source || 'remote';
+      render();
+      setTimeout(()=>syncedResearchers.clear(), 3000);
+    }
+  }
+  return changed;
+}
+
+// ── POLLING (SSE-like via REST polling every 5s) ────────────────────────────
+let lastKnownTs = 0;
+
+async function startFirebaseSync(){
+  setFbStatus('connecting','Connecting...');
+  // Initial load
+  const {counts, meta} = await pullFromFirebase();
+  if(counts){
+    applyFirebaseCounts(counts, meta, true);
+    setFbStatus('live','● Live');
+    lastKnownTs = meta?.ts || 0;
+    lastSyncTime = meta ? new Date(meta.ts) : new Date();
+    lastSyncSource = 'Firebase';
+    fbConnected = true;
+    hideLoading();
+    render();
+  } else {
+    // Firebase empty or unreachable — use base data, try to initialise
+    setFbStatus('connecting','Initialising...');
+    const seed = BASE_DATA.map(r=>({name:r.name,apr_c:r.apr.completed,may_c:r.may.completed,jun_c:r.jun.completed}));
+    const ok = await fbWrite(FB_URL+'/gka_q2_2026/counts.json', seed);
+    if(ok){
+      await fbWrite(FB_URL+'/gka_q2_2026/last_updated.json',{ts:Date.now(),source:'initial_seed',session:localSessionId,readable:new Date().toLocaleString()});
+      setFbStatus('live','● Live');
+    } else {
+      setFbStatus('error','Firebase error');
+    }
+    fbConnected = true;
+    hideLoading();
+    render();
+  }
+
+  // Poll every 5 seconds for remote changes
+  fbPolling = setInterval(async ()=>{
+    const meta = await fbRead(FB_URL+'/gka_q2_2026/last_updated.json');
+    if(meta && meta.ts > lastKnownTs && meta.session !== localSessionId){
+      // Someone else made a change — fetch full counts
+      const counts = await fbRead(FB_URL+'/gka_q2_2026/counts.json');
+      applyFirebaseCounts(counts, meta, false);
+      lastKnownTs = meta.ts;
+    } else if(meta){
+      lastKnownTs = Math.max(lastKnownTs, meta.ts);
+    }
+    setFbStatus(fbConnected?'live':'error', fbConnected?'● Live':'Reconnecting...');
+  }, 5000);
+}
+
+function setFbStatus(state, text){
+  const el = document.getElementById('fbStatus');
+  const tx = document.getElementById('fbStatusText');
+  el.className = 'fb-status ' + state;
+  tx.textContent = text;
+  fbConnected = state === 'live';
+}
+
+function hideLoading(){
+  const s = document.getElementById('loadingScreen');
+  s.classList.add('done');
+  setTimeout(()=>s.style.display='none', 500);
+}
+
+// ── TOAST ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='incoming'){
+  const t = document.getElementById('syncToast');
+  t.textContent = (type==='incoming'?'↓ ':type==='sent'?'↑ ':'✓ ') + msg;
+  t.className = 'sync-toast show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+// ── EDIT MODE ───────────────────────────────────────────────────────────────
+function toggleEdit(){
+  editMode=!editMode;
+  if(!editMode) activeEditor=null;
+  document.getElementById('editToggle').classList.toggle('active',editMode);
+  document.getElementById('editLbl').textContent=editMode?'Exit Edit':'Edit Mode';
+  document.getElementById('editHint').classList.toggle('on',editMode);
+  document.body.classList.toggle('edit-mode',editMode);
+  render();
+}
+
+// ── MONTH EDITOR ────────────────────────────────────────────────────────────
+function openEditor(e,ri,m){e.stopPropagation();if(!editMode)return;activeEditor={ri,m};render();setTimeout(()=>{const i=document.getElementById('sp-'+ri+'-'+m);if(i){i.focus();i.select();}},50);}
+function closeEditor(e){if(e)e.stopPropagation();activeEditor=null;render();}
+function spinStep(ri,m,d){const i=document.getElementById('sp-'+ri+'-'+m);if(!i)return;const mx=DATA[ri][m].total;i.value=Math.max(0,Math.min(mx,parseInt(i.value)||0)+d);}
+function spinKey(e,ri,m){
+  if(e.key==='Enter'){e.preventDefault();confirmEdit(ri,m);}
+  if(e.key==='Escape'){e.preventDefault();closeEditor(null);}
+  if(e.key==='ArrowUp'){e.preventDefault();spinStep(ri,m,1);}
+  if(e.key==='ArrowDown'){e.preventDefault();spinStep(ri,m,-1);}
+}
+
+async function confirmEdit(ri,m){
+  const inp=document.getElementById('sp-'+ri+'-'+m);if(!inp)return;
+  const r=DATA[ri],md=r[m];
+  const newVal=Math.max(0,Math.min(parseInt(inp.value)||0,md.total));
+  if(newVal!==md.completed){
+    md.completed=newVal; recompute(r);
+    const key=ri+'_'+m;
+    if(!changes[key])changes[key]={researcher:r.name,month:m,old:md.completed};
+    changes[key].new=newVal;
+    updateUnsaved();
+    // Push to Firebase immediately
+    setFbStatus('connecting','Syncing...');
+    const ok = await pushToFirebase('manual_edit by '+r.name);
+    if(ok){
+      lastKnownTs = Date.now();
+      changes = {};
+      updateUnsaved();
+    }
+  }
+  activeEditor=null; render();
+}
+
+function updateUnsaved(){
+  const n=Object.keys(changes).length;
+  const fp=document.getElementById('fp');
+  if(n){fp.classList.add('on');document.getElementById('fpN').textContent=n;}
+  else fp.classList.remove('on');
+}
+
+function exportCSV(){
+  const rows=['Researcher,Q2_Total,Threshold,Apr_Done,Apr_Total,May_Done,May_Total,Jun_Done,Jun_Total,Overall_Done,Overall_Pct,Payout_Eligible'];
+  DATA.forEach(r=>rows.push([r.name,r.q2_total,r.threshold,r.apr.completed,r.apr.total,r.may.completed,r.may.total,r.jun.completed,r.jun.total,r.completed,r.overall_pct,r.payout_eligible?'Yes':'No'].join(',')));
+  const b=new Blob([rows.join('\n')],{type:'text/csv'});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download='GKA_Q2_Summary_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(u);
+}
+
+function discardAll(){if(confirm('Discard all unsaved changes?'))location.reload();}
+
+// ── CSV UPLOAD ───────────────────────────────────────────────────────────────
+function openCSVModal(){
+  document.getElementById('csvModal').classList.add('show');
+  document.getElementById('uploadPreview').classList.remove('show');
+  document.getElementById('applyBtn').disabled=true;
+  document.getElementById('csvFileInput').value='';
+  pendingCSVChanges=null;
+}
+function closeCSVModal(){document.getElementById('csvModal').classList.remove('show');pendingCSVChanges=null;}
+document.getElementById('csvModal').addEventListener('click',e=>{if(e.target===document.getElementById('csvModal'))closeCSVModal();});
+
+const dz=document.getElementById('dropZone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag-over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over');const f=e.dataTransfer.files[0];if(f)handleCSVFile(f);});
+
+function handleCSVFile(file){
+  if(!file||!file.name.endsWith('.csv')){alert('Please upload a .csv file');return;}
+  const r=new FileReader();r.onload=e=>parseAndPreviewCSV(e.target.result);r.readAsText(file);
+}
+
+function parseCSVLine(line){
+  const result=[],re=/("(?:[^"]|"")*"|[^,]*)/g;let m;
+  while((m=re.exec(line))!==null){
+    let v=m[1];if(v.startsWith('"')&&v.endsWith('"'))v=v.slice(1,-1).replace(/""/g,'"');
+    result.push(v);if(re.lastIndex===line.length)break;
+  }
+  return result;
+}
+
+function parseAndPreviewCSV(text){
+  const lines=text.trim().split('\n');if(lines.length<2)return;
+  const header=parseCSVLine(lines[0]);
+  const rows=[];
+  for(let i=1;i<lines.length;i++){
+    if(!lines[i].trim())continue;
+    const vals=parseCSVLine(lines[i]);const row={};
+    header.forEach((h,j)=>row[h.trim()]=(vals[j]||'').trim());
+    rows.push(row);
+  }
+  const getCol=(...ns)=>{for(const n of ns){const k=Object.keys(rows[0]||{}).find(k=>k.toLowerCase()===n.toLowerCase());if(k)return k;}return null;};
+  const aC=getCol('account','Account'),mC=getCol('month','Month'),sC=getCol('status','Status'),rC=getCol('researcher','Researcher');
+  if(!aC||!sC){document.getElementById('upChanges').innerHTML='<div class="up-nochange">Missing required columns (Account, Status)</div>';document.getElementById('uploadPreview').classList.add('show');return;}
+  const byR={};
+  rows.forEach(r=>{
+    const res=rC?r[rC]:'';const mn=normalizeMonth(r[mC]||'');
+    if(!res||!mn||!['April','May','June'].includes(mn))return;
+    if(!byR[res])byR[res]={April:{done:0,total:0},May:{done:0,total:0},June:{done:0,total:0}};
+    byR[res][mn].total++;
+    if((r[sC]||'').toLowerCase()==='completed')byR[res][mn].done++;
+  });
+  const detected=[];
+  DATA.forEach((r,ri)=>{
+    const cr=byR[r.name];if(!cr)return;
+    [['April','apr'],['May','may'],['June','jun']].forEach(([mF,mK])=>{
+      const cm=cr[mF];if(!cm||cm.total===0)return;
+      if(cm.done!==r[mK].completed)detected.push({ri,researcher:r.name,month:mF,mKey:mK,oldDone:r[mK].completed,newDone:cm.done,oldTotal:r[mK].total,newTotal:cm.total});
+    });
+  });
+  pendingCSVChanges=detected;
+  document.getElementById('uploadPreview').classList.add('show');
+  document.getElementById('upStat').textContent=detected.length>0?`${detected.length} change${detected.length>1?'s':''} detected`:'No changes';
+  document.getElementById('applyBtn').disabled=detected.length===0;
+  if(detected.length===0){document.getElementById('upChanges').innerHTML='<div class="up-nochange">✓ Data is already up to date</div>';return;}
+  document.getElementById('upChanges').innerHTML=detected.map(c=>{
+    const mc=c.month==='April'?'um-apr':c.month==='May'?'um-may':'um-jun';
+    const diff=c.newDone-c.oldDone;
+    return `<div class="up-change"><span class="up-researcher">${c.researcher}</span><span class="up-month ${mc}">${c.month}</span><span class="up-old">${c.oldDone}/${c.oldTotal}</span><span class="up-arr">→</span><span class="up-new">${c.newDone}/${c.newTotal} (${diff>0?'+':''}${diff})</span></div>`;
+  }).join('');
+}
+
+function normalizeMonth(m){const l=m.trim().toLowerCase();if(l==='april'||l==='apr')return 'April';if(l==='may')return 'May';if(l==='june'||l==='jun')return 'June';return null;}
+
+async function applyCSVChanges(){
+  if(!pendingCSVChanges||!pendingCSVChanges.length)return;
+  pendingCSVChanges.forEach(c=>{
+    DATA[c.ri][c.mKey].completed=c.newDone;
+    if(c.newTotal&&c.newTotal!==DATA[c.ri][c.mKey].total){
+      DATA[c.ri][c.mKey].total=c.newTotal;
+      DATA[c.ri].q2_total=DATA[c.ri].apr.total+DATA[c.ri].may.total+DATA[c.ri].jun.total;
+      DATA[c.ri].threshold=Math.ceil(DATA[c.ri].q2_total/3);
+    }
+    recompute(DATA[c.ri]);
+    syncedResearchers.add(c.ri);
+  });
+  closeCSVModal();
+  // Push to Firebase — all devices get the update
+  setFbStatus('connecting','Syncing CSV...');
+  const ok=await pushToFirebase('CSV upload');
+  if(ok){lastKnownTs=Date.now();showToast(`CSV applied · ${pendingCSVChanges.length} changes synced to all devices`,'csv');}
+  pendingCSVChanges=null;
+  render();
+  setTimeout(()=>syncedResearchers.clear(),3000);
+}
+
+// ── PAGE & STATS ─────────────────────────────────────────────────────────────
+function showPage(p){
+  activePage=p;
+  document.getElementById('page-dashboard').style.display=p==='dashboard'?'block':'none';
+  document.getElementById('page-suggestions').classList.toggle('on',p==='suggestions');
+  document.getElementById('tab-dashboard').classList.toggle('active',p==='dashboard');
+  document.getElementById('tab-suggestions').classList.toggle('active',p==='suggestions');
+  if(p==='suggestions')buildSuggestions();
+}
+
+function pc(p){return p>=66?'var(--green)':p>=33?'var(--apr)':'var(--red)';}
+
+function buildStats(){
+  const tot=DATA.reduce((s,r)=>s+r.q2_total,0),done=DATA.reduce((s,r)=>s+r.completed,0);
+  const pend=DATA.reduce((s,r)=>s+r.pending,0),el=DATA.filter(r=>r.payout_eligible).length;
+  const at=DATA.filter(r=>!r.payout_eligible).length,avg=(DATA.reduce((s,r)=>s+r.overall_pct,0)/DATA.length).toFixed(1);
+  document.getElementById('statsStrip').innerHTML=
+    `<div class="sb"><div class="sb-n">${tot}</div><div class="sb-l">Q2 Accounts</div></div>`+
+    `<div class="sb s-d"><div class="sb-n">${done}</div><div class="sb-l">Completed</div></div>`+
+    `<div class="sb s-p"><div class="sb-n">${pend}</div><div class="sb-l">Pending</div></div>`+
+    `<div class="sb s-a"><div class="sb-n">${avg}%</div><div class="sb-l">Avg Done</div></div>`+
+    `<div class="sb s-e"><div class="sb-n">${el}</div><div class="sb-l">Eligible</div></div>`+
+    `<div class="sb s-r"><div class="sb-n">${at}</div><div class="sb-l">At Risk</div></div>`;
+  const sb=document.getElementById('syncBar');
+  if(lastSyncTime){
+    sb.innerHTML=`<span class="sync-user-dot"></span>Firebase live · Last updated: <span class="hl">${lastSyncTime.toLocaleTimeString()}</span> &nbsp;·&nbsp; Source: <span class="hl">${lastSyncSource}</span> &nbsp;·&nbsp; <span class="dim">Polling every 5s · Any device opening this file sees live data</span>`;
+  } else {
+    sb.textContent='Connecting to Firebase...';
+  }
+}
+
+// ── MONTH PANEL ──────────────────────────────────────────────────────────────
+function mPanel(r,ri,mKey,mLabel){
+  const md=r[mKey],isEd=activeEditor&&activeEditor.ri===ri&&activeEditor.month===mKey;
+  const hasMod=Object.keys(changes).some(k=>k===ri+'_'+mKey);
+  const hasSynced=syncedResearchers.has(ri);
+  const thresh=r.threshold;
+  let chip='';
+  if(mKey==='apr'){if(md.total>0)chip=md.completed>=thresh?'<span class="cmchip chip-ok">✓ Met</span>':'<span class="cmchip chip-no">✗ Short</span>';}
+  else if(mKey==='may'){chip=md.total>0?'<span class="cmchip chip-wip">In Progress</span>':'<span class="cmchip chip-up">No data</span>';}
+  else{chip=md.total>0?'<span class="cmchip chip-up">Upcoming</span>':'<span class="cmchip chip-up">No data</span>';}
+  if(hasMod)chip+='<span class="cmchip chip-mod">edited</span>';
+  const eo=editMode&&!isEd&&md.total>0?` onclick="openEditor(event,${ri},'${mKey}')"`:' ';
+  const ed=isEd?`<div class="cm-editor on" onclick="event.stopPropagation()"><div class="cm-spin"><input class="cm-inp" id="sp-${ri}-${mKey}" type="number" min="0" max="${md.total}" value="${md.completed}" onkeydown="spinKey(event,${ri},'${mKey}')" oninput="this.value=Math.max(0,Math.min(${md.total},parseInt(this.value)||0))"><div class="cm-sb"><button class="cm-sbb" onclick="spinStep(${ri},'${mKey}',1)">▲</button><button class="cm-sbb" onclick="spinStep(${ri},'${mKey}',-1)">▼</button></div></div><button class="cm-ok" onclick="confirmEdit(${ri},'${mKey}')">✓ Sync</button><button class="cm-cx" onclick="closeEditor(event)">✕</button></div>`:'';
+  return `<div class="cmp m-${mKey}${editMode&&!isEd&&md.total>0?' eh':''}"><div class="cmh"><div class="cmh-left" style="display:flex;align-items:center;gap:4px"><div class="cmdot"></div>${mLabel}</div></div><div class="cmbar"><div class="cmfill" style="width:${md.total>0?md.pct:0}%"></div></div><div class="cm-done"${eo}><span class="cm-dnum">${md.completed}</span><span class="cm-dtot">/${md.total}</span>&nbsp;<span class="cm-dlbl">done</span>${editMode&&md.total>0?'<span class="cm-pencil">✎</span>':''}</div><div class="cm-pend">${md.pending} pending</div>${ed}${chip}</div>`;
+}
+
+// ── CARD ─────────────────────────────────────────────────────────────────────
+function buildCard(r,ri){
+  const pct=r.overall_pct,R=28,C=2*Math.PI*R,filled=C*(pct/100),rc=pc(pct);
+  const isOpen=openDrawers[ri]||false,tab=activeTabs[ri]||'all';
+  const accs=r.accounts,aprA=accs.filter(a=>a.month==='April'),mayA=accs.filter(a=>a.month==='May'),junA=accs.filter(a=>a.month==='June');
+  const shown={all:accs,apr:aprA,may:mayA,jun:junA}[tab]||accs;
+  const tick=Math.min((r.threshold/r.q2_total)*100,99);
+  const hasMod=Object.keys(changes).some(k=>k.startsWith(ri+'_'));
+  const hasSynced=syncedResearchers.has(ri);
+  function aRow(a){
+    const sk=a.status==='Completed'?'sb-c':'sb-p',dp=a.status==='Completed'?'dc':'dp';
+    const mt=a.month==='April'?'mt-a':a.month==='May'?'mt-m':'mt-j';
+    return `<div class="ar"><div class="adot ${dp}"></div><span class="aname" title="${a.account.replace(/"/g,'&quot;')}">${a.account}</span><span class="amtag ${mt}">${a.month.slice(0,3)}</span><span class="arep">${a.sales_rep}</span>${a.psd?`<span class="apsd">${a.psd}</span>`:''}<span class="asbadge ${sk}">${a.status}</span></div>`;
+  }
+  return `<div class="card${hasMod?' mod':''}${hasSynced?' synced':''}" style="animation-delay:${ri*.04}s"><div class="ch" onclick="toggleDrawer(${ri})"><div class="ch-info"><div class="rname">${r.name}</div><div class="rreps">${r.reps.join(' · ')}</div></div><div class="ch-right">${hasMod?'<span class="modtag">● pending sync</span>':''}${hasSynced?'<span class="synctag">● synced</span>':''}<span class="schip ${r.status}">${r.payout_eligible?'Eligible':'At Risk'}</span><span class="tog${isOpen?' o':''}">⌄</span></div></div><div class="ov"><div class="ring-w"><svg width="64" height="64" viewBox="0 0 64 64"><circle class="rt" cx="32" cy="32" r="${R}"/><circle class="rf" cx="32" cy="32" r="${R}" stroke="${rc}" stroke-dasharray="${filled} ${C-filled}"/></svg><div class="rl"><span class="rn" style="color:${rc}">${pct}</span><span class="rs">%</span></div></div><div class="ov-meta"><div class="ov-counts"><div class="occ d"><span class="ocv">${r.completed}</span><span class="ocl">Done</span></div><div class="occ p"><span class="ocv">${r.pending}</span><span class="ocl">Pending</span></div><div class="occ t"><span class="ocv">${r.q2_total}</span><span class="ocl">Total</span></div></div><div class="ov-info">Monthly threshold: <strong>${r.threshold} accounts</strong> · Need <strong>2 of 3</strong> months</div></div></div><div class="thr"><div class="thr-lbl"><span>Payout progress</span><span>${r.completed}/${r.q2_total} · ${r.months_met}/3 months met</span></div><div class="bw"><div class="bf" style="width:${Math.min(pct,100)}%;background:${pc(pct)}"></div><div class="btick" style="left:${tick}%"></div><div class="bttip" style="left:${tick}%">${r.threshold}/mo</div></div></div><div class="cms">${mPanel(r,ri,'apr','APR')}${mPanel(r,ri,'may','MAY')}${mPanel(r,ri,'jun','JUN')}</div><div class="elig"><span class="elig-lbl">Eligibility</span><div class="elig-ms"><div class="elig-m"><span class="elig-ml">APR</span><div class="eicon ${r.apr_elig?'ey':'en'}">${r.apr_elig?'✓':'✗'}</div></div><div class="elig-m"><span class="elig-ml">MAY</span><div class="eicon ${r.may.total>0?'ew':'ena'}">${r.may.total>0?'~':'—'}</div></div><div class="elig-m"><span class="elig-ml">JUN</span><div class="eicon ${r.jun.total>0?'ew':'ena'}">${r.jun.total>0?'~':'—'}</div></div></div><span class="mthbadge ${r.payout_eligible?'mb-ok':'mb-rk'}">${r.months_met}/3 met</span><span class="verdict ${r.payout_eligible?'v-ok':'v-rk'}">${r.payout_eligible?'Payout OK':'Needs Work'}</span></div><div class="drawer${isOpen?' on':''}"><div class="dtabs">${[['all','All',accs.length],['apr','Apr',aprA.length],['may','May',mayA.length],['jun','Jun',junA.length]].map(([k,l,n])=>`<button class="dtab${tab===k?' active':''}" onclick="setTab(event,${ri},'${k}')">${l}<span class="tc">${n}</span></button>`).join('')}</div><div class="accs">${shown.map(a=>aRow(a)).join('')}</div></div></div>`;
+}
+
+// ── SUGGESTIONS ──────────────────────────────────────────────────────────────
+function buildSuggestions(){
+  document.getElementById('suggGrid').innerHTML=DATA.map((r,ri)=>{
+    const thresh=r.threshold;
+    function pp(mk,ml,md){
+      if(md.total===0)return `<div class="scpm m-${mk} future"><div class="scpm-mo">${ml}</div><div class="scpm-frac">—</div><div class="scpm-need">Not assigned</div></div>`;
+      const st=md.completed>=thresh?'done':md.completed>0?'partial':'empty';
+      const still=Math.max(0,thresh-md.completed);
+      return `<div class="scpm m-${mk} ${st}"><div class="scpm-mo">${ml}</div><div class="scpm-frac">${md.completed}/${md.total}</div><div class="scpm-need">${st==='done'?'✓ Met':still+' more needed'}</div></div>`;
+    }
+    const suggs=[];
+    if(r.payout_eligible){
+      suggs.push({p:'ok',i:'🏆',t:'Payout threshold already met!',d:`${r.months_met} months cleared. ${r.pending} accounts still pending.`});
+    } else {
+      if(!r.apr_elig)suggs.push({p:'high',i:'❌',t:`April missed — ${r.apr.completed}/${r.apr.total} (needed ${thresh})`,d:'April is closed. May and June must both be met.'});
+      const need=2-r.months_met;
+      if(need===2)suggs.push({p:'high',i:'🚨',t:'Both May and June must be met',d:`Need ${thresh} completions in both months.`});
+      else if(need===1)suggs.push({p:'med',i:'⚡',t:'One more month needed',d:`Hit ${thresh} in ${!r.may_elig?'May':'June'} to secure payout.`});
+      if(r.may.total>0&&!r.may_elig)suggs.push({p:'med',i:'📅',t:`May: ${Math.max(0,thresh-r.may.completed)} more needed`,d:`Currently ${r.may.completed}/${r.may.total}. Need ${thresh} to meet threshold.`});
+      if(r.jun.total>0&&!r.jun_elig)suggs.push({p:'med',i:'🎯',t:`June: ${Math.max(0,thresh-r.jun.completed)} completions needed`,d:`${r.jun.total} accounts assigned. Complete ${thresh} for threshold.`});
+      else if(r.jun.total===0)suggs.push({p:'info',i:'📌',t:'June not yet assigned',d:`Will need ${thresh} completions once June accounts are added.`});
+      const pl=r.may.pending+(r.jun.total>0?r.jun.pending:0);
+      if(pl>0)suggs.push({p:'info',i:'📈',t:`Pace: ~${Math.ceil(pl/6)} accounts/week`,d:`${pl} accounts remain across May–June.`});
+    }
+    return `<div class="sc" style="animation-delay:${ri*.04}s"><div class="sc-head"><div><div class="sc-name">${r.name}</div><div class="sc-reps">${r.reps.join(' · ')}</div></div><span class="sc-verdict ${r.payout_eligible?'sv-ok':'sv-rk'}">${r.payout_eligible?'Eligible':'At Risk'}</span></div><div class="sc-prog">${pp('apr','APR',r.apr)}${pp('may','MAY',r.may)}${pp('jun','JUN',r.jun)}</div><div class="sc-suggs"><div class="sc-sugg-title">Action plan</div>${suggs.map(s=>`<div class="sg ${s.p}"><span class="sg-icon">${s.i}</span><div><div class="sg-title">${s.t}</div><div class="sg-desc">${s.d}</div></div></div>`).join('')}</div></div>`;
+  }).join('');
+}
+
+// ── FILTER + RENDER ───────────────────────────────────────────────────────────
+function getFiltered(){
+  const q=document.getElementById('searchInput')?.value?.toLowerCase()||'';
+  return DATA.map((r,i)=>({r,i})).filter(({r})=>{
+    if(activeFilter==='eligible'&&!r.payout_eligible)return false;
+    if(activeFilter==='at_risk'&&r.payout_eligible)return false;
+    if(activeFilter==='apr'&&r.apr.total===0)return false;
+    if(activeFilter==='may'&&r.may.total===0)return false;
+    if(activeFilter==='jun'&&r.jun.total===0)return false;
+    if(q&&!r.name.toLowerCase().includes(q)&&!r.reps.join(' ').toLowerCase().includes(q))return false;
+    return true;
+  });
+}
+
+function render(){
+  buildStats();
+  const f=getFiltered();const g=document.getElementById('grid');
+  if(!f.length){g.innerHTML='<div class="empty"><div class="empty-i">◌</div><div class="empty-t">No researchers match</div></div>';return;}
+  g.innerHTML=f.map(({r,i})=>buildCard(r,i)).join('');
+  if(activeEditor){const inp=document.getElementById(`sp-${activeEditor.ri}-${activeEditor.month}`);if(inp){inp.focus();inp.select();}}
+  if(activePage==='suggestions')buildSuggestions();
+}
+
+function toggleDrawer(ri){openDrawers[ri]=!openDrawers[ri];render();}
+function setTab(e,ri,t){e.stopPropagation();activeTabs[ri]=t;openDrawers[ri]=true;render();}
+
+document.querySelectorAll('.tbtn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tbtn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');activeFilter=b.dataset.f;render();
+}));
+document.getElementById('searchInput').addEventListener('input',render);
+document.addEventListener('click',e=>{
+  if(activeEditor&&!e.target.closest('.cmp')&&!e.target.closest('.cm-editor')){activeEditor=null;render();}
+});
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+showPage('dashboard');
+startFirebaseSync();
+</script>
+</body>
+</html>
